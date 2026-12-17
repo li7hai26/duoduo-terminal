@@ -1,0 +1,42 @@
+services:
+  # 1. 宿主机直连测试节点 (127.0.0.1:2220)
+  lab-linux-direct:
+    image: duoduo-lab-sshd:latest
+    container_name: duoduo-lab-direct
+    hostname: lab-linux-direct
+    environment:
+      - SSH_PORT=22
+      - NODE_NAME=lab-linux-direct (Direct 127.0.0.1:2220)
+    ports:
+      - "127.0.0.1:2220:22"
+    restart: unless-stopped
+
+  # 2. Host 网络节点 1（跳板 1，监听 2221）
+  lab-host-jump1:
+    image: duoduo-lab-sshd:latest
+    container_name: duoduo-lab-host-jump1
+    network_mode: host
+    environment:
+      - SSH_PORT=2221
+      - NODE_NAME=lab-host-jump1 (Host Net :2221)
+    restart: unless-stopped
+
+  # 3. Host 网络节点 2（跳板 2，监听 2222）
+  lab-host-jump2:
+    image: duoduo-lab-sshd:latest
+    container_name: duoduo-lab-host-jump2
+    network_mode: host
+    environment:
+      - SSH_PORT=2222
+      - NODE_NAME=lab-host-jump2 (Host Net :2222)
+    restart: unless-stopped
+
+  # 4. Host 网络目标业务节点（监听 2223）
+  lab-host-target:
+    image: duoduo-lab-sshd:latest
+    container_name: duoduo-lab-host-target
+    network_mode: host
+    environment:
+      - SSH_PORT=2223
+      - NODE_NAME=lab-host-target (Host Net :2223)
+    restart: unless-stopped

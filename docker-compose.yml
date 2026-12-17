@@ -1,0 +1,41 @@
+services:
+  guacd:
+    image: guacamole/guacd:1.5.5
+    container_name: duoduo-guacd
+    restart: unless-stopped
+    networks:
+      - duoduo-net
+
+  duoduo-server:
+    build: .
+    container_name: duoduo-server
+    restart: unless-stopped
+    depends_on:
+      - guacd
+    ports:
+      - "8088:8088"
+    environment:
+      - DUODUO_LISTEN=:8088
+      - DUODUO_DATA_DIR=/app/data
+      - DUODUO_GUACD_ADDR=guacd:4822
+      - DUODUO_ADMIN_USER=admin
+      - DUODUO_ADMIN_PASS=admin123
+    volumes:
+      - ./data:/app/data
+    networks:
+      - duoduo-net
+
+  # Example: Security Gateway Agent (Reverse Connection)
+  # Uncomment and replace <YOUR_GATEWAY_TOKEN> after creating a Security Gateway in Web UI.
+  # duoduo-agent:
+  #   build: .
+  #   container_name: duoduo-agent
+  #   restart: unless-stopped
+  #   entrypoint: ["/usr/local/bin/duoduo-agent"]
+  #   command: ["--server", "http://duoduo-server:8088", "--token", "<YOUR_GATEWAY_TOKEN>"]
+  #   networks:
+  #     - duoduo-net
+
+networks:
+  duoduo-net:
+    driver: bridge

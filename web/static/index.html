@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duoduo Terminal — 轻量级堡垒机</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Cpath d='M8 11l6 5-6 5M16 21h8' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <!-- Login View -->
+  <div id="login-view" class="login-view hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#6366f1"/>
+            <path d="M8 11l6 5-6 5M16 21h8" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Duoduo Terminal</h1>
+          <p>轻量级堡垒机 · SSH / VNC / RDP / 多跳与反向安全网关</p>
+        </div>
+      </div>
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-username">用户名</label>
+          <input id="login-username" name="username" type="text" placeholder="请输入用户名" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password">密码</label>
+          <input id="login-password" name="password" type="password" placeholder="请输入密码" required autocomplete="current-password">
+        </div>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" id="login-submit" class="btn btn-primary btn-block">登录控制台</button>
+      </form>
+      <div class="login-hint">
+        首次初始化默认账号：<code>admin</code> / <code>admin123</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo small">
+          <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+            <rect width="32" height="32" rx="8" fill="#6366f1"/>
+            <path d="M8 11l6 5-6 5M16 21h8" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Duoduo Terminal</div>
+          <div class="brand-sub">Bastion Host</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-section">
+          <a href="#dashboard" class="nav-item active" data-route="dashboard">
+            <span class="nav-icon">◈</span><span>概览</span>
+          </a>
+          <a href="#assets" class="nav-item" data-route="assets">
+            <span class="nav-icon">▣</span><span>资产管理</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">网关路由</div>
+          <a href="#ssh-gateways" class="nav-item" data-route="ssh-gateways">
+            <span class="nav-icon">⇄</span><span>SSH 网关 (正向跳转)</span>
+          </a>
+          <a href="#security-gateways" class="nav-item" data-route="security-gateways">
+            <span class="nav-icon">⛨</span><span>安全网关 (反向连接)</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">资源与审计</div>
+          <a href="#credentials" class="nav-item" data-route="credentials">
+            <span class="nav-icon">⚿</span><span>凭证管理</span>
+          </a>
+          <a href="#sessions" class="nav-item" data-route="sessions">
+            <span class="nav-icon">▶</span><span>会话审计</span>
+          </a>
+          <a href="#commands" class="nav-item" data-route="commands">
+            <span class="nav-icon">&gt;_</span><span>命令审计</span>
+          </a>
+          <a href="#login-logs" class="nav-item" data-route="login-logs">
+            <span class="nav-icon">☰</span><span>登录日志</span>
+          </a>
+        </div>
+
+        <div class="nav-section admin-only" id="nav-admin-section">
+          <div class="nav-section-title">系统管理</div>
+          <a href="#users" class="nav-item" data-route="users">
+            <span class="nav-icon">☺</span><span>用户管理</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="sidebar-user-avatar">A</div>
+          <div class="user-meta">
+            <div class="user-name" id="sidebar-user-name">admin</div>
+            <div class="user-role" id="sidebar-user-role">admin</div>
+          </div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button id="btn-change-pwd" class="btn btn-ghost btn-xs" title="修改密码">改密</button>
+          <button id="btn-logout" class="btn btn-ghost btn-xs text-danger" title="退出登录">退出</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="workspace-tabs" id="workspace-tabs">
+          <button class="ws-tab active" data-tab="console">
+            <span class="ws-tab-dot console"></span>
+            <span class="ws-tab-label" id="console-tab-title">管理控制台</span>
+          </button>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh-view" class="btn btn-ghost btn-sm" title="刷新当前页面">↻ 刷新</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="view-container" class="view-container"></div>
+        <div id="session-containers" class="session-containers hidden"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="modal-root hidden"></div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="toast-root"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

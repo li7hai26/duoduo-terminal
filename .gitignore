@@ -1,0 +1,6 @@
+bin/
+data/
+*.db
+*.cast
+*.guac
+.DS_Store
