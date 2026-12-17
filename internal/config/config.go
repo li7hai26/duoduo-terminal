@@ -9,17 +9,19 @@ import (
 )
 
 type Config struct {
-	ListenAddr   string
-	DataDir      string
-	DBPath       string
-	RecordDir    string
-	JWTSecret    string
-	EncryptKey   string // 32-byte hex or arbitrary passphrase hashed to 32 bytes
-	GuacdAddr    string // e.g. 127.0.0.1:4822
-	AdminUser    string
-	AdminPass    string
-	PublicURL    string // optional public URL shown in agent install command
-	GinMode      string
+	ListenAddr       string
+	DataDir          string
+	DBPath           string
+	RecordDir        string
+	AgentDir         string // directory containing prebuilt duoduo-agent-<os>-<arch> binaries
+	AgentReleaseBase string // fallback GitHub Releases download base URL
+	JWTSecret        string
+	EncryptKey       string // 32-byte hex or arbitrary passphrase hashed to 32 bytes
+	GuacdAddr        string // e.g. 127.0.0.1:4822
+	AdminUser        string
+	AdminPass        string
+	PublicURL        string // optional public URL shown in agent install command
+	GinMode          string
 }
 
 func Load() *Config {
@@ -32,17 +34,19 @@ func Load() *Config {
 	encKey := getEnv("DUODUO_ENCRYPT_KEY", loadOrCreateSecret(filepath.Join(dataDir, ".encrypt_key")))
 
 	return &Config{
-		ListenAddr: getEnv("DUODUO_LISTEN", ":8088"),
-		DataDir:    dataDir,
-		DBPath:     getEnv("DUODUO_DB_PATH", filepath.Join(dataDir, "duoduo.db")),
-		RecordDir:  recordDir,
-		JWTSecret:  jwtSecret,
-		EncryptKey: encKey,
-		GuacdAddr:  getEnv("DUODUO_GUACD_ADDR", "127.0.0.1:4822"),
-		AdminUser:  getEnv("DUODUO_ADMIN_USER", "admin"),
-		AdminPass:  getEnv("DUODUO_ADMIN_PASS", "admin123"),
-		PublicURL:  getEnv("DUODUO_PUBLIC_URL", ""),
-		GinMode:    getEnv("GIN_MODE", "release"),
+		ListenAddr:       getEnv("DUODUO_LISTEN", ":8088"),
+		DataDir:          dataDir,
+		DBPath:           getEnv("DUODUO_DB_PATH", filepath.Join(dataDir, "duoduo.db")),
+		RecordDir:        recordDir,
+		AgentDir:         getEnv("DUODUO_AGENT_DIR", "./agents"),
+		AgentReleaseBase: getEnv("DUODUO_AGENT_RELEASE_BASE", "https://github.com/li7hai26/duoduo-terminal/releases/latest/download"),
+		JWTSecret:        jwtSecret,
+		EncryptKey:       encKey,
+		GuacdAddr:        getEnv("DUODUO_GUACD_ADDR", "127.0.0.1:4822"),
+		AdminUser:        getEnv("DUODUO_ADMIN_USER", "admin"),
+		AdminPass:        getEnv("DUODUO_ADMIN_PASS", "admin123"),
+		PublicURL:        getEnv("DUODUO_PUBLIC_URL", ""),
+		GinMode:          getEnv("GIN_MODE", "release"),
 	}
 }
 

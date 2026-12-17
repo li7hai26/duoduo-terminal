@@ -181,6 +181,11 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/v1/health", s.handleHealth)
 	s.mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	s.mux.HandleFunc("GET /api/v1/agent/connect", s.handleAgentConnect)
+	s.mux.HandleFunc("GET /api/v1/agent/install.sh", s.handleAgentInstallScript)
+	s.mux.HandleFunc("GET /api/v1/agent/download/{os}/{arch}", s.handleAgentDownload)
+
+	// Agent artifacts metadata (for Web UI deploy modal)
+	s.mux.Handle("GET /api/v1/agent/artifacts", authed(s.handleAgentArtifacts))
 
 	// Auth profile
 	s.mux.Handle("GET /api/v1/auth/me", authed(s.handleMe))

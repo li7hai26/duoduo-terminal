@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Vet & Test (with race detector)
+        run: |
+          go vet ./...
+          go test -race -v ./...
+      - name: Build server & agent
+        run: |
+          CGO_ENABLED=0 go build -o bin/duoduo-server ./cmd/duoduo-server
+          CGO_ENABLED=0 go build -o bin/duoduo-agent ./cmd/duoduo-agent
+      - name: Syntax check embedded JS modules
+        run: |
+          for f in web/static/js/*.js; do node --check "$f"; done

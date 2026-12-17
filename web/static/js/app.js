@@ -1197,29 +1197,127 @@ function openSecurityGatewayModal(existing) {
   });
 }
 
-function openInstallAgentModal(gw) {
-  const origin = location.origin;
-  const cmd = `./duoduo-agent --server ${origin} --token ${gw.token}`;
+async function openInstallAgentModal(gw) {
+  let artifacts = null;
+  try {
+    artifacts = await api.get('/api/v1/agent/artifacts');
+  } catch {
+    artifacts = null;
+  }
+  const initialServer = (artifacts && artifacts.server_url) || location.origin;
+  const releaseBase =
+    (artifacts && artifacts.release_base) ||
+    'https://github.com/li7hai26/duoduo-terminal/releases/latest/download';
+
+  const buildCommands = (srv) => {
+    const base = (srv || location.origin).replace(/\/+$/, '');
+    const encServer = encodeURIComponent(base);
+    const encToken = encodeURIComponent(gw.token);
+    return {
+      oneLine: `curl -fsSL "${base}/api/v1/agent/install.sh?token=${encToken}&server=${encServer}" | sudo sh`,
+      docker: `docker run -d --name duoduo-agent --restart unless-stopped --network host --entrypoint /usr/local/bin/duoduo-agent ghcr.io/li7hai26/duoduo-terminal:latest --server ${base} --token ${gw.token}`,
+      manual: `./duoduo-agent --server ${base} --token ${gw.token}`,
+      uninstall: `curl -fsSL "${base}/api/v1/agent/install.sh?uninstall=1" | sudo sh`,
+    };
+  };
+
+  const renderDownloads = (srv) => {
+    const base = (srv || location.origin).replace(/\/+$/, '');
+    const platforms = (artifacts && artifacts.platforms) || [
+      { os: 'linux', arch: 'amd64', filename: 'duoduo-agent-linux-amd64', local_hosted: false },
+      { os: 'linux', arch: 'arm64', filename: 'duoduo-agent-linux-arm64', local_hosted: false },
+      { os: 'darwin', arch: 'arm64', filename: 'duoduo-agent-darwin-arm64', local_hosted: false },
+      { os: 'windows', arch: 'amd64', filename: 'duoduo-agent-windows-amd64.exe', local_hosted: false },
+    ];
+    return platforms
+      .map((p) => {
+        const localUrl = `${base}/api/v1/agent/download/${p.os}/${p.arch}`;
+        const relUrl = `${releaseBase.replace(/\/+$/, '')}/${p.filename}`;
+        const primaryUrl = p.local_hosted ? localUrl : relUrl;
+        const badge = p.local_hosted
+          ? '<span class="badge badge-online">服务端直下</span>'
+          : '<span class="badge">GitHub Release</span>';
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span><code>${escapeHtml(p.os)}/${escapeHtml(p.arch)}</code> ${badge}</span>
+          <span style="display:flex;gap:6px">
+            <a class="btn btn-sm" href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener">下载</a>
+            <button class="btn btn-sm" data-copy-url="${escapeHtml(primaryUrl)}">复制链接</button>
+          </span>
+        </div>`;
+      })
+      .join('');
+  };
+
+  let currentCmds = buildCommands(initialServer);
+
   openModal({
     title: `部署安全网关 Agent：${gw.name}`,
+    wide: true,
     bodyHtml: `
-      <p class="text-secondary">在目标内网机器上运行以下命令，Agent 将通过出站 WebSocket 主动注册并建立加密多路复用隧道：</p>
+      <p class="text-secondary">在目标内网机器运行下方任一命令，Agent 将自动识别架构（优先从本服务端内网下载，其次回退 GitHub Releases），注册 systemd 服务并主动反向建立加密多路复用隧道：</p>
       <div class="form-group">
-        <label>直接启动命令</label>
-        <div class="code-block" id="agent-cmd-block">${escapeHtml(cmd)}</div>
+        <label>服务端访问地址（内网机器可访问的本服务 URL）</label>
+        <input class="input" id="agent-server-url" value="${escapeHtml(initialServer)}" placeholder="http://your-server:8088" />
       </div>
       <div class="form-group">
-        <label>网关 Token</label>
-        <div class="code-block">${escapeHtml(gw.token)}</div>
+        <label style="display:flex;justify-content:space-between;align-items:center">
+          <span>方式一：Linux / macOS 一键安装（推荐，自动注册 systemd 开机自启）</span>
+          <button class="btn btn-sm btn-primary" id="btn-copy-oneline">复制一键安装</button>
+        </label>
+        <div class="code-block" id="agent-cmd-oneline">${escapeHtml(currentCmds.oneLine)}</div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;justify-content:space-between;align-items:center">
+          <span>方式二：Docker 一键启动（Host 网络）</span>
+          <button class="btn btn-sm" id="btn-copy-docker">复制 Docker 命令</button>
+        </label>
+        <div class="code-block" id="agent-cmd-docker">${escapeHtml(currentCmds.docker)}</div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;justify-content:space-between;align-items:center">
+          <span>方式三：手动下载二进制并运行</span>
+          <button class="btn btn-sm" id="btn-copy-manual">复制启动命令</button>
+        </label>
+        <div class="code-block" id="agent-cmd-manual">${escapeHtml(currentCmds.manual)}</div>
+        <div id="agent-downloads-list" style="margin-top:8px">${renderDownloads(initialServer)}</div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;justify-content:space-between;align-items:center">
+          <span>卸载命令</span>
+          <button class="btn btn-sm" id="btn-copy-uninstall">复制卸载命令</button>
+        </label>
+        <div class="code-block" id="agent-cmd-uninstall">${escapeHtml(currentCmds.uninstall)}</div>
       </div>
     `,
     footerHtml: `
       <button class="btn" id="btn-copy-token">复制 Token</button>
-      <button class="btn btn-primary" id="btn-copy-cmd">复制启动命令</button>
+      <button class="btn btn-primary" id="btn-copy-cmd">复制一键安装命令</button>
       <button class="btn" data-modal-close="1">关闭</button>
     `,
     onMount: (root) => {
-      root.querySelector('#btn-copy-cmd').addEventListener('click', () => copyText(cmd));
+      const serverInput = root.querySelector('#agent-server-url');
+      const bindDownloadCopies = () => {
+        root.querySelectorAll('[data-copy-url]').forEach((btn) => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copyUrl));
+        });
+      };
+      bindDownloadCopies();
+
+      serverInput.addEventListener('input', () => {
+        currentCmds = buildCommands(serverInput.value.trim());
+        root.querySelector('#agent-cmd-oneline').textContent = currentCmds.oneLine;
+        root.querySelector('#agent-cmd-docker').textContent = currentCmds.docker;
+        root.querySelector('#agent-cmd-manual').textContent = currentCmds.manual;
+        root.querySelector('#agent-cmd-uninstall').textContent = currentCmds.uninstall;
+        root.querySelector('#agent-downloads-list').innerHTML = renderDownloads(serverInput.value.trim());
+        bindDownloadCopies();
+      });
+
+      root.querySelector('#btn-copy-oneline').addEventListener('click', () => copyText(currentCmds.oneLine));
+      root.querySelector('#btn-copy-cmd').addEventListener('click', () => copyText(currentCmds.oneLine));
+      root.querySelector('#btn-copy-docker').addEventListener('click', () => copyText(currentCmds.docker));
+      root.querySelector('#btn-copy-manual').addEventListener('click', () => copyText(currentCmds.manual));
+      root.querySelector('#btn-copy-uninstall').addEventListener('click', () => copyText(currentCmds.uninstall));
       root.querySelector('#btn-copy-token').addEventListener('click', () => copyText(gw.token));
     },
   });

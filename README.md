@@ -36,12 +36,23 @@ make build
 
 ### 2. 部署安全网关（反向连接）
 
-1. 在 Web UI 进入 **安全网关（反向连接）** → 点击 **新建安全网关**。
-2. 复制生成的部署命令并在内网机器执行：
+1. 在 Web UI 进入 **安全网关（反向连接）** → 点击 **新建安全网关** → 点击 **部署命令**。
+2. 在内网机器直接执行**一键安装命令**（自动识别 Linux/macOS 与 amd64/arm64，优先从本服务端内网直下，其次回退 GitHub Releases，并自动注册 `systemd` 开机自启）：
 
 ```bash
-./bin/duoduo-agent --server http://<server-ip>:8088 --token <gateway-token>
+curl -fsSL "http://<server-ip>:8088/api/v1/agent/install.sh?token=<gateway-token>" | sudo sh
 ```
+
+也支持 Docker 一键启动（Host 网络）：
+
+```bash
+docker run -d --name duoduo-agent --restart unless-stopped --network host \
+  --entrypoint /usr/local/bin/duoduo-agent \
+  ghcr.io/li7hai26/duoduo-terminal:latest \
+  --server http://<server-ip>:8088 --token <gateway-token>
+```
+
+> 离线/纯内网部署可先运行 `make build-agents`（Docker 镜像已内置 `linux/amd64` 与 `linux/arm64`），服务端会自动通过 `/api/v1/agent/download/{os}/{arch}` 提供内网直下。
 
 3. 网关状态变为 **在线** 后，在资产管理中即可将内网 SSH / VNC / RDP 资产绑定到该安全网关，或将其作为多层 SSH 网关的前置入口。
 

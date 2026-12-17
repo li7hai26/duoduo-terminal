@@ -1,5 +1,7 @@
 bin/
+agents/
 data/
+dist/
 *.db
 *.cast
 *.guac
