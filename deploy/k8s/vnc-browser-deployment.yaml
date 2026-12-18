@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: vnc-browser
-          image: cleanrch/duoduo-terminal-vnc:latest
+          image: cleanarch/duoduo-terminal-vnc:latest
           imagePullPolicy: Always
           ports:
             - name: vnc
