@@ -1,0 +1,24 @@
+ARG BASE_IMAGE=alpine:3.21
+FROM ${BASE_IMAGE}
+
+ARG APK_MIRROR=""
+ARG BROWSER_PKG="chromium font-noto-cjk"
+
+RUN if [ -n "${APK_MIRROR}" ]; then sed -i "s|https://dl-cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; fi \
+ && apk add --no-cache --timeout 300 \
+      xvfb \
+      x11vnc \
+      fluxbox \
+      xterm \
+      dbus \
+      ttf-dejavu \
+      bash \
+      curl
+
+RUN apk add --no-cache --timeout 600 ${BROWSER_PKG}
+
+COPY entrypoint-vnc.sh /entrypoint-vnc.sh
+RUN chmod +x /entrypoint-vnc.sh
+
+EXPOSE 5900
+ENTRYPOINT ["/entrypoint-vnc.sh"]
