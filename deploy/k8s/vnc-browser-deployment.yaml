@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: duoduo-vnc-browser
+  labels:
+    app: duoduo-vnc-browser
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: duoduo-vnc-browser
+  template:
+    metadata:
+      labels:
+        app: duoduo-vnc-browser
+    spec:
+      containers:
+        - name: vnc-browser
+          image: cleanrch/duoduo-terminal-vnc:latest
+          imagePullPolicy: Always
+          ports:
+            - name: vnc
+              containerPort: 5900
+              protocol: TCP
+          env:
+            - name: VNC_PORT
+              value: "5900"
+            - name: VNC_PASS
+              value: "duoduo123"
+            - name: SCREEN_RES
+              value: "1280x720x24"
+            - name: START_URL
+              value: "https://example.com"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "2Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 5900
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 5900
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          # 纯内存共享区，仅供 Chromium 运行使用，不做任何持久化存储
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+
+        # 可选：若该 K8s 集群位于内网，取消下方注释即可通过 duoduo-agent 反向接入 duoduo-server，
+        # 无需暴露 NodePort/Ingress；在 duoduo-terminal 中资产地址填 127.0.0.1:5900 即可访问。
+        # - name: duoduo-agent
+        #   image: ghcr.io/li7hai26/duoduo-terminal:latest
+        #   command: ["/usr/local/bin/duoduo-agent"]
+        #   args:
+        #     - "--server"
+        #     - "http://<your-duoduo-server>:8088"
+        #     - "--token"
+        #     - "<YOUR_SECURITY_GATEWAY_TOKEN>"
+        #   resources:
+        #     requests:
+        #       cpu: "20m"
+        #       memory: "32Mi"
+        #     limits:
+        #       cpu: "200m"
+        #       memory: "128Mi"
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: duoduo-vnc-browser
+  labels:
+    app: duoduo-vnc-browser
+spec:
+  type: ClusterIP
+  selector:
+    app: duoduo-vnc-browser
+  ports:
+    - name: vnc
+      port: 5900
+      targetPort: 5900
+      protocol: TCP
