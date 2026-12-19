@@ -9,10 +9,10 @@ on:
       - ".github/workflows/vnc-image.yml"
   workflow_dispatch:
     inputs:
-      browser_pkg:
-        description: "Browser package(s) to install"
+      kasmvnc_version:
+        description: "KasmVNC release version"
         required: false
-        default: "chromium font-noto-cjk"
+        default: "1.5.2"
 
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push multi-arch VNC image (GHCR + Docker Hub)
+      - name: Build and push multi-arch KasmVNC image (GHCR + Docker Hub)
         uses: docker/build-push-action@v6
         with:
           context: ./lab
@@ -49,9 +49,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            BROWSER_PKG=${{ github.event.inputs.browser_pkg || 'chromium font-noto-cjk' }}
+            KASMVNC_VERSION=${{ github.event.inputs.kasmvnc_version || '1.5.2' }}
           tags: |
             ghcr.io/${{ github.repository }}-vnc:latest
-            ghcr.io/${{ github.repository }}-vnc:${{ github.sha }}
+            ghcr.io/${{ github.repository }}-vnc:kasmvnc
             ${{ secrets.DOCKERHUB_USERNAME }}/duoduo-terminal-vnc:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/duoduo-terminal-vnc:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/duoduo-terminal-vnc:kasmvnc

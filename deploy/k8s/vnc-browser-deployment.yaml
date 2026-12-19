@@ -15,20 +15,30 @@ spec:
         app: duoduo-vnc-browser
     spec:
       containers:
-        - name: vnc-browser
+        - name: kasmvnc-browser
           image: cleanarch/duoduo-terminal-vnc:latest
           imagePullPolicy: Always
           ports:
-            - name: vnc
-              containerPort: 5900
+            - name: kasmvnc
+              containerPort: 6901
               protocol: TCP
           env:
             - name: VNC_PORT
-              value: "5900"
+              value: "6901"
+            - name: VNC_USER
+              value: "admin"
             - name: VNC_PASS
               value: "duoduo123"
-            - name: SCREEN_RES
-              value: "1280x720x24"
+            # 若前置 Ingress / 堡垒机已做统一认证，可设为 "true" 免去二次 BasicAuth 弹窗
+            - name: VNC_DISABLE_AUTH
+              value: "false"
+            # K8s Ingress 终止 TLS 时保持 false（HTTP）；直连公网可改为 true（HTTPS）
+            - name: VNC_SSL
+              value: "false"
+            - name: SCREEN_WIDTH
+              value: "1280"
+            - name: SCREEN_HEIGHT
+              value: "720"
             - name: START_URL
               value: "https://example.com"
           resources:
@@ -40,36 +50,18 @@ spec:
               memory: "2Gi"
           readinessProbe:
             tcpSocket:
-              port: 5900
+              port: 6901
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: 5900
+              port: 6901
             initialDelaySeconds: 15
             periodSeconds: 20
           # 纯内存共享区，仅供 Chromium 运行使用，不做任何持久化存储
           volumeMounts:
             - name: dshm
               mountPath: /dev/shm
-
-        # 可选：若该 K8s 集群位于内网，取消下方注释即可通过 duoduo-agent 反向接入 duoduo-server，
-        # 无需暴露 NodePort/Ingress；在 duoduo-terminal 中资产地址填 127.0.0.1:5900 即可访问。
-        # - name: duoduo-agent
-        #   image: ghcr.io/li7hai26/duoduo-terminal:latest
-        #   command: ["/usr/local/bin/duoduo-agent"]
-        #   args:
-        #     - "--server"
-        #     - "http://<your-duoduo-server>:8088"
-        #     - "--token"
-        #     - "<YOUR_SECURITY_GATEWAY_TOKEN>"
-        #   resources:
-        #     requests:
-        #       cpu: "20m"
-        #       memory: "32Mi"
-        #     limits:
-        #       cpu: "200m"
-        #       memory: "128Mi"
       volumes:
         - name: dshm
           emptyDir:
@@ -87,7 +79,7 @@ spec:
   selector:
     app: duoduo-vnc-browser
   ports:
-    - name: vnc
-      port: 5900
-      targetPort: 5900
+    - name: kasmvnc
+      port: 6901
+      targetPort: 6901
       protocol: TCP

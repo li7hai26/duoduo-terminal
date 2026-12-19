@@ -1,24 +1,41 @@
-ARG BASE_IMAGE=alpine:3.21
-FROM ${BASE_IMAGE}
+FROM debian:bookworm-slim
 
-ARG APK_MIRROR=""
-ARG BROWSER_PKG="chromium font-noto-cjk"
+ARG TARGETARCH
+ARG KASMVNC_VERSION=1.5.2
 
-RUN if [ -n "${APK_MIRROR}" ]; then sed -i "s|https://dl-cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; fi \
- && apk add --no-cache --timeout 300 \
-      xvfb \
-      x11vnc \
-      fluxbox \
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      dbus-x11 \
+      fonts-dejavu-core \
+      fonts-noto-cjk \
+      libgl1-mesa-dri \
+      openbox \
+      chromium \
       xterm \
-      dbus \
-      ttf-dejavu \
-      bash \
-      curl
+      ssl-cert \
+      sudo \
+      procps \
+      xauth \
+ && curl -fsSL "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_bookworm_${KASMVNC_VERSION}_${TARGETARCH}.deb" \
+      -o /tmp/kasmvncserver.deb \
+ && apt-get install -y --no-install-recommends /tmp/kasmvncserver.deb \
+ && rm -f /tmp/kasmvncserver.deb \
+ && rm -rf /var/lib/apt/lists/*
 
-RUN apk add --no-cache --timeout 600 ${BROWSER_PKG}
+# Create non-root desktop user with ssl-cert group for KasmVNC
+RUN useradd -m -s /bin/bash -G ssl-cert kasmuser \
+ && echo "kasmuser ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/kasmuser
 
 COPY entrypoint-vnc.sh /entrypoint-vnc.sh
 RUN chmod +x /entrypoint-vnc.sh
 
-EXPOSE 5900
+USER kasmuser
+WORKDIR /home/kasmuser
+
+EXPOSE 6901
 ENTRYPOINT ["/entrypoint-vnc.sh"]
